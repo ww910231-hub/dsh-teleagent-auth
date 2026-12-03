@@ -1,5 +1,11 @@
 # 变更记录 / CHANGELOG
 
+## 0.7.2（2026-12-03）
+
+- `webServer` 改为可选依赖：dsh-tui 等 TUI-only profile 不组合宿主 webserver（`dsh-host-webserver` 未安装，`dsh-tui-webserver` 行自禁用），0.7.1 仅移除 connection 后插件仍停在 PENDING、`teleagent-direct` 适配器从未注册。现通过 `ctx.inject(['webServer'], …)` 挂载设置面板 RPC（与 `tools` 注册同一可选模式），Web/Desktop 行为不变，TUI 下适配器正常注册
+- 新增 `.gitattributes`（`* text=auto eol=lf`），避免 Windows CRLF 签出改变发布包内容
+- Windows 测试 63/65：`platform.test.mjs` 两项 POSIX 路径分隔符断言为既有问题，与 0.7.1 结果完全一致
+
 ## 0.7.1（2026-12-03）
 
 - inject 移除 connection 服务依赖：TUI 等无客户端连接服务的 profile 不再停在 PENDING，插件可正常激活
