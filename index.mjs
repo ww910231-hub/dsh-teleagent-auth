@@ -8,7 +8,12 @@ import { openTeleagentApp } from './platform.mjs';
 import { createRequire } from 'node:module';
 
 export const name = 'teleagent-auth';
-export const inject = ['credentials', 'webServer', 'settings', 'llm'];
+// `webServer` is deliberately NOT a hard inject: TUI-only profiles (dsh-tui)
+// compose no host webserver, so a hard inject left this whole plugin pending
+// and the `teleagent-direct` adapter below never registered. The settings-panel
+// RPC route is mounted through `ctx.inject(['webServer'], …)` instead, the same
+// optional pattern the `tools` registration already uses.
+export const inject = ['credentials', 'settings', 'llm'];
 const CHANNEL = '/dsh-teleagent-auth';
 
 export function contextSettings(ctx, config = {}) {
@@ -132,7 +137,9 @@ export function apply(ctx, config = {}) {
     onWarning: error => ctx.logger.warn('teleagent-direct request failed: %s', error?.code || error?.name || 'UNKNOWN'),
   });
   ctx.effect(() => ctx.llm.registerAdapter([PROVIDER], adapter), 'teleagent-auth: direct cloud adapter');
-  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: CHANNEL, handler: makeRpcHandler(ctx, controller, undefined, contextSettings(ctx, config)) }), 'teleagent-auth: authenticated RPC');
+  // Settings-panel RPC only where a host webserver exists (Web / Desktop).
+  // A TUI-only profile has none; the adapter above must not depend on it.
+  ctx.inject(['webServer'], child => { child.effect(() => child.webServer.register({ kind: 'prefix', path: CHANNEL, handler: makeRpcHandler(ctx, controller, undefined, contextSettings(ctx, config)) }), 'teleagent-auth: authenticated RPC'); });
   ctx.effect(() => () => controller.close(), 'teleagent-auth: credential lifecycle');
   ctx.inject(['tools'], child => { child.effect(() => child.tools.register(agentTool(controller)), 'teleagent-auth: agent operations'); });
   // Paste vision for this plugin's own route only: images become modlens

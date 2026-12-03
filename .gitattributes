@@ -1,0 +1,3 @@
+# Ship LF everywhere: release tarballs are npm-packed from the working tree,
+# and a CRLF checkout on Windows would silently change every shipped file.
+* text=auto eol=lf
